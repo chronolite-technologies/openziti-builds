@@ -8,10 +8,17 @@ The builds are not official OpenZiti releases. The workflow publishes no release
 
 [`builds.json`](builds.json) pins the source:
 
-- `sdk` and `tunnel`: the fork repository, a `base` commit and a list of commits to `merge` on top, in order.
+- `sdk` and `tunnel`: the fork repository, the `upstream` tag, a `base` commit that contains that tag, the upstream pull requests (`prs`) behind the commits in `base`, and a list of commits to `merge` on top, in order. Each merge entry names its `commit` and its upstream `pr`.
 - `label`: the marker in the package release, for example `1.extauth.42` (label `extauth`, run 42).
 
-[`scripts/assemble.sh`](scripts/assemble.sh) checks out both trees, merges the listed commits and points the tunnel's `FetchContent` declaration at the merged SDK. A merge conflict stops the build. The script writes the resulting commits to `BUILD-SOURCES.txt`.
+[`scripts/assemble.sh`](scripts/assemble.sh) checks out both trees, merges the listed commits and points the tunnel's `FetchContent` declaration at the merged SDK. The script stops on a merge conflict, on a `base` without the `upstream` tag, and on commits on top of the tag without a pull request link. It writes the pull requests and every commit on top of the upstream tag to `BUILD-SOURCES.txt`.
+
+## Checks
+
+- The SDK unit tests (`all_tests`) run on the merged SDK in a pinned Debian image ([`test/Containerfile`](test/Containerfile)). No build starts while they fail.
+- The workflow pins every external action to a commit. The upstream build actions inside the tunnel tree keep their own references.
+- The `SHA256SUMS` artifact lists the hash of every bundle and package.
+- Changes to `main` go through a pull request.
 
 ## Workflow
 

@@ -1,0 +1,8 @@
+prefix=/usr/local
+libdir=${prefix}/lib/x86_64-linux-gnu
+includedir=${prefix}/include
+Name: stc
+Description: STC containers
+Version: 5.0
+Libs: -L${libdir} -lstc
+Cflags: -I${includedir}

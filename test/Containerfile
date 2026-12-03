@@ -1,0 +1,6 @@
+FROM docker.io/library/debian@sha256:7378260c0a098d27ac206225db5e7d92b8c7c84ea7afccc86eeb513756bbd392
+ENV DO_NOT_TRACK=1 VCPKG_DISABLE_METRICS=1
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config git ca-certificates curl meson catch2 libsodium-dev libjson-c-dev libprotobuf-c-dev libuv1-dev libssl-dev zlib1g-dev libllhttp-dev && rm -rf /var/lib/apt/lists/*
+RUN curl --fail --location https://github.com/stclib/STC/archive/refs/tags/v5.0.tar.gz -o /tmp/stc.tar.gz && echo '99ac97d4849e548c54d564e822cec36be6436b976546af1e8f12757764831c14229f958e7064ab8802e74131831a0016cc28649df24088c415ab4cdc65dad076  /tmp/stc.tar.gz' | sha512sum -c - && tar -xzf /tmp/stc.tar.gz -C /tmp && meson setup /tmp/stc-build /tmp/STC-5.0 -Dcheckscoped=disabled -Dtests=disabled -Dexamples=disabled && meson install -C /tmp/stc-build && rm -rf /tmp/stc-build /tmp/STC-5.0 /tmp/stc.tar.gz
+RUN dpkg-query -W > /usr/local/share/openziti-review-packages.txt
+COPY stc.pc /usr/local/lib/x86_64-linux-gnu/pkgconfig/stc.pc
