@@ -5,7 +5,9 @@ name: Build
 on:
   push:
     branches: [main]
-    paths: [builds.json, scripts/**, .github/workflows/build.yml]
+    paths: [builds.json, scripts/**, test/**, .github/workflows/build.yml]
+  pull_request:
+    paths: [builds.json, scripts/**, test/**, .github/workflows/build.yml]
   workflow_dispatch:
 
 concurrency:
@@ -14,6 +16,12 @@ concurrency:
 
 permissions:
   contents: read
+
+# Container jobs run git as another user than the owner of the checked-out _sdk tree.
+env:
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: safe.directory
+  GIT_CONFIG_VALUE_0: "*"
 
 jobs:
   source:
@@ -65,7 +73,7 @@ jobs:
           path: ${{ runner.temp }}/artifact
 
       - name: Build the test image
-        run: docker build -t sdk-test test
+        run: docker build -f test/Containerfile -t sdk-test test
 
       - name: Build and run the SDK tests
         run: |
