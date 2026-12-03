@@ -1,0 +1,13 @@
+{
+  "label": "extauth",
+  "sdk": {
+    "repository": "https://github.com/chronolite-technologies/ziti-sdk-c.git",
+    "base": "5568a82d88355d03900d860d8d2f644370c84e26",
+    "merge": []
+  },
+  "tunnel": {
+    "repository": "https://github.com/chronolite-technologies/ziti-tunnel-sdk-c.git",
+    "base": "9d5b523d4809fbe7b906dc4657cfcb76e7f913c7",
+    "merge": []
+  }
+}

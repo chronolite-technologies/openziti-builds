@@ -1,0 +1,136 @@
+# Build ziti-edge-tunnel from the source tree described by builds.json.
+# Results stay workflow artifacts: no release, no tag, no package upload.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths: [builds.json, scripts/**, .github/workflows/build.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: assemble source
+    runs-on: ubuntu-latest
+    outputs:
+      cpack_matrix: ${{ steps.matrix.outputs.cpack_matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Assemble the tunnel and SDK trees
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: scripts/assemble.sh "${RUNNER_TEMP}/src"
+
+      - name: Read the upstream package matrix
+        id: matrix
+        working-directory: ${{ runner.temp }}/src
+        run: echo "cpack_matrix=$(yq -o json .github/cpack-matrix.yml | jq -c .cpack_matrix)" >> "${GITHUB_OUTPUT}"
+
+      - name: Pack the source tree with its git history
+        run: |
+          tar -C "${RUNNER_TEMP}/src" -czf source.tar.gz .
+          cp "${RUNNER_TEMP}/src/BUILD-SOURCES.txt" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: |
+            source.tar.gz
+            BUILD-SOURCES.txt
+          if-no-files-found: error
+
+  bundle:
+    name: bundle ${{ matrix.preset }}
+    needs: source
+    runs-on: ${{ matrix.os }}
+    env:
+      VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/vcpkg_cache,readwrite"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, preset: macOS-x64 }
+          - { os: macos-15, preset: macOS-arm64 }
+          - { os: windows-2022, preset: windows-x64-mingw }
+          - { os: windows-2022, preset: windows-arm64-vs2022 }
+          - { os: ubuntu-22.04, preset: linux-x64 }
+          - { os: ubuntu-22.04, preset: linux-arm }
+          - { os: ubuntu-22.04, preset: linux-arm64 }
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+
+      - name: Unpack the source tree
+        shell: bash
+        run: tar -xzf source.tar.gz && rm source.tar.gz
+
+      # the upstream composite action, taken from the assembled tree
+      - uses: ./.github/actions/build
+        with:
+          preset: ${{ matrix.preset }}
+          target: bundle
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-${{ matrix.preset }}
+          path: ./build/bundle/ziti-edge-tunnel-*.zip
+          if-no-files-found: error
+
+  package:
+    name: ${{ matrix.arch.rpm }} ${{ matrix.distro.name }} ${{ matrix.distro.version }}
+    needs: source
+    runs-on: ubuntu-22.04
+    container: ${{ matrix.distro.container || format('{0}:{1}', matrix.distro.name, matrix.distro.version) }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.source.outputs.cpack_matrix) }}
+    env:
+      VCPKG_BINARY_SOURCES: clear;files,/github/workspace/vcpkg_cache,readwrite
+    steps:
+      - name: Install git and tar
+        shell: bash
+        run: |
+          if command -v apt-get >/dev/null; then apt-get update && apt-get install -y git tar gzip
+          else dnf -y install git tar gzip findutils; fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+
+      - name: Unpack the source tree and select the distro build action
+        shell: bash
+        run: |
+          tar -xzf source.tar.gz && rm source.tar.gz
+          git config --global --add safe.directory '*'
+          cp -r ./.github/actions/openziti-tunnel-build-action/${{ matrix.distro.name }}-${{ matrix.distro.version }}/* \
+            ./.github/actions/openziti-tunnel-build-action/
+
+      - uses: ./.github/actions/openziti-tunnel-build-action
+        with:
+          arch: ${{ matrix.arch.cmake }}
+          config: RelWithDebInfo
+
+      - name: Install the package and run the binary
+        if: matrix.arch.cmake == 'ci-linux-x64'
+        shell: bash
+        run: |
+          if [ "${{ matrix.distro.type }}" = deb ]; then apt-get -y install ./build/ziti-edge-tunnel-*.deb
+          else dnf -y install ./build/ziti-edge-tunnel-*.rpm; fi
+          /opt/openziti/bin/ziti-edge-tunnel version --verbose
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.distro.name }}-${{ matrix.distro.version }}-${{ matrix.arch.rpm }}-${{ matrix.distro.type }}
+          path: ./build/ziti-edge-tunnel-*.${{ matrix.distro.type }}
+          if-no-files-found: error
