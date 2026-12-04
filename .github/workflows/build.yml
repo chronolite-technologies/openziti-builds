@@ -160,7 +160,10 @@ jobs:
 
       - name: Install the package and run the binary
         if: matrix.arch.cmake == 'ci-linux-x64'
+        timeout-minutes: 15
         shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
           if [ "${{ matrix.distro.type }}" = deb ]; then apt-get -y install ./build/ziti-edge-tunnel-*.deb
           else dnf -y install ./build/ziti-edge-tunnel-*.rpm; fi
