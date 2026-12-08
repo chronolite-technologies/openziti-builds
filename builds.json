@@ -16,7 +16,7 @@
   "tunnel": {
     "repository": "https://github.com/chronolite-technologies/ziti-tunnel-sdk-c.git",
     "upstream": "v1.23.2",
-    "base": "27697e73575906953239d2d3cf7572fa4dbeb619",
+    "base": "45706a6f0b4e431c451562670376451529681eb3",
     "prs": [
       "https://github.com/openziti/ziti-tunnel-sdk-c/pull/1490"
     ],
