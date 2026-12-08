@@ -20,6 +20,11 @@
     "prs": [
       "https://github.com/openziti/ziti-tunnel-sdk-c/pull/1490"
     ],
-    "merge": []
+    "merge": [
+      {
+        "commit": "fb375e4cb0f8e4e8ef8916c311712d86dde69c84",
+        "pr": "https://github.com/openziti/ziti-tunnel-sdk-c/pull/1486"
+      }
+    ]
   }
 }
