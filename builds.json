@@ -2,21 +2,17 @@
   "label": "extauth",
   "sdk": {
     "repository": "https://github.com/chronolite-technologies/ziti-sdk-c.git",
-    "upstream": "1.23.0",
-    "base": "a783c467e285644e47f240e396bc6772ddee7d1c",
+    "upstream": "1.26.0",
+    "base": "f306c8a91c303b6f3cf6ec4f62927c12bbf31ec5",
     "prs": [
-      "https://github.com/openziti/ziti-sdk-c/pull/1262",
-      "https://github.com/openziti/ziti-sdk-c/pull/1263",
-      "https://github.com/openziti/ziti-sdk-c/pull/1264",
-      "https://github.com/openziti/ziti-sdk-c/pull/1265",
-      "https://github.com/openziti/ziti-sdk-c/pull/1266"
+      "https://github.com/openziti/ziti-sdk-c/pull/1263"
     ],
     "merge": []
   },
   "tunnel": {
     "repository": "https://github.com/chronolite-technologies/ziti-tunnel-sdk-c.git",
-    "upstream": "v1.23.2",
-    "base": "45706a6f0b4e431c451562670376451529681eb3",
+    "upstream": "v1.23.3",
+    "base": "44d23a8e1f61290527c18508cb3b529d43d39eba",
     "prs": [
       "https://github.com/openziti/ziti-tunnel-sdk-c/pull/1490"
     ],
